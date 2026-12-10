@@ -1,0 +1,17 @@
+{
+  "name": "micuota",
+  "version": "1.0.0",
+  "description": "Gestión de cuotas y finanzas de curso escolar",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.7.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.1",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

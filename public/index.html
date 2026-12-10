@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiCuota</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-alt: #edf0f5;
+  --text: #1a2332;
+  --text-muted: #6b7a8d;
+  --border: #dde2ea;
+  --primary: #0d6e4f;
+  --primary-light: #e8f5ef;
+  --primary-dark: #0a5a40;
+  --accent: #1b3a5c;
+  --danger: #c0392b;
+  --danger-light: #fdecea;
+  --warning: #e67e22;
+  --warning-light: #fef5e7;
+  --success: #27ae60;
+  --success-light: #eafaf1;
+  --shadow: 0 1px 3px rgba(0,0,0,.08);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.1);
+  --radius: 10px;
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419; --surface: #1c2430; --surface-alt: #232d3b;
+    --text: #e4e8ed; --text-muted: #8899a8; --border: #2c3847;
+    --primary: #2ecc71; --primary-light: #1a3328; --primary-dark: #27ae60;
+    --accent: #5dade2; --danger: #e74c3c; --danger-light: #3b1f1f;
+    --warning: #f39c12; --warning-light: #3b2e15;
+    --success: #2ecc71; --success-light: #1a3328;
+    --shadow: 0 1px 3px rgba(0,0,0,.3); --shadow-md: 0 4px 12px rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1419; --surface: #1c2430; --surface-alt: #232d3b;
+  --text: #e4e8ed; --text-muted: #8899a8; --border: #2c3847;
+  --primary: #2ecc71; --primary-light: #1a3328; --primary-dark: #27ae60;
+  --accent: #5dade2; --danger: #e74c3c; --danger-light: #3b1f1f;
+  --warning: #f39c12; --warning-light: #3b2e15;
+  --success: #2ecc71; --success-light: #1a3328;
+  --shadow: 0 1px 3px rgba(0,0,0,.3); --shadow-md: 0 4px 12px rgba(0,0,0,.4);
+  color-scheme: dark;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+body { font-family:var(--font-body); background:var(--bg); color:var(--text); line-height:1.5; }
+h1,h2,h3 { font-family:var(--font-display); }
+button { cursor:pointer; font-family:var(--font-body); }
+input,select { font-family:var(--font-body); }
+
+.login-screen {
+  display:flex; align-items:center; justify-content:center; min-height:100%;
+  background:linear-gradient(135deg, #1b3a5c 0%, #0d6e4f 100%); padding:16px;
+}
+.login-card {
+  background:var(--surface); border-radius:16px; padding:40px 36px;
+  max-width:400px; width:100%; box-shadow:var(--shadow-md); text-align:center;
+}
+.login-logo {
+  width:64px; height:64px; background:var(--primary); border-radius:16px;
+  display:inline-flex; align-items:center; justify-content:center;
+  margin-bottom:16px; font-size:28px; color:#fff; font-weight:700;
+}
+.login-card h1 { font-size:1.5rem; margin-bottom:4px; }
+.login-card p { color:var(--text-muted); font-size:.9rem; margin-bottom:24px; }
+.login-error { color:var(--danger); font-size:.85rem; margin-bottom:12px; display:none; }
+.form-group { text-align:left; margin-bottom:16px; }
+.form-group label { display:block; font-size:.8rem; font-weight:600; margin-bottom:4px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; }
+.form-group input,.form-group select {
+  width:100%; padding:10px 14px; border:1.5px solid var(--border); border-radius:8px;
+  font-size:.95rem; background:var(--surface); color:var(--text); transition:border-color .2s;
+}
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--primary); }
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  padding:10px 20px; border-radius:8px; border:none; font-size:.9rem; font-weight:600; transition:all .15s;
+}
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-outline { background:transparent; border:1.5px solid var(--border); color:var(--text); }
+.btn-outline:hover { border-color:var(--primary); color:var(--primary); }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-sm { padding:6px 12px; font-size:.8rem; }
+.btn-xs { padding:3px 8px; font-size:.72rem; border-radius:6px; }
+.btn-full { width:100%; }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.demo-hint { margin-top:16px; font-size:.8rem; color:var(--text-muted); }
+.demo-hint span { color:var(--primary); font-weight:600; cursor:pointer; }
+.demo-hint span:hover { text-decoration:underline; }
+
+.app { display:none; height:100%; }
+.app.active { display:flex; }
+.sidebar {
+  width:240px; background:var(--accent); color:#fff; display:flex; flex-direction:column; flex-shrink:0;
+}
+.sidebar-header {
+  padding:20px; display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,.1);
+}
+.sidebar-header .logo-sm {
+  width:36px; height:36px; background:var(--primary); border-radius:10px;
+  display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; font-weight:700;
+}
+.sidebar-header h2 { font-size:.95rem; font-weight:700; }
+.sidebar-header small { font-size:.7rem; opacity:.6; display:block; }
+.sidebar-nav { flex:1; padding:12px 0; }
+.sidebar-nav button {
+  display:flex; align-items:center; gap:10px; width:100%; padding:10px 20px;
+  background:none; border:none; color:rgba(255,255,255,.65); font-size:.88rem; text-align:left; transition:all .15s;
+}
+.sidebar-nav button:hover { color:#fff; background:rgba(255,255,255,.08); }
+.sidebar-nav button.active { color:#fff; background:rgba(255,255,255,.12); border-left:3px solid var(--primary); padding-left:17px; }
+.sidebar-nav button .icon { font-size:1.1rem; width:22px; text-align:center; }
+.sidebar-footer {
+  padding:16px 20px; border-top:1px solid rgba(255,255,255,.1);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.sidebar-footer .user-info { font-size:.8rem; }
+.sidebar-footer .user-info strong { display:block; }
+.sidebar-footer .user-info span { opacity:.6; font-size:.75rem; }
+.sidebar-footer button { background:rgba(255,255,255,.1); border:none; color:#fff; padding:6px 10px; border-radius:6px; font-size:.8rem; }
+
+.main { flex:1; overflow-y:auto; display:flex; flex-direction:column; }
+.topbar {
+  padding:16px 28px; display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid var(--border); background:var(--surface); flex-shrink:0;
+}
+.topbar h1 { font-size:1.3rem; }
+.badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.3px; }
+.badge-admin { background:var(--primary-light); color:var(--primary); }
+.badge-viewer { background:var(--warning-light); color:var(--warning); }
+.content { flex:1; padding:24px 28px; }
+
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+.stat-card {
+  background:var(--surface); border-radius:var(--radius); padding:20px;
+  box-shadow:var(--shadow); border-left:4px solid var(--primary);
+}
+.stat-card.income { border-left-color:var(--success); }
+.stat-card.expense { border-left-color:var(--danger); }
+.stat-card.pending { border-left-color:var(--warning); }
+.stat-card .label { font-size:.78rem; color:var(--text-muted); font-weight:500; text-transform:uppercase; letter-spacing:.3px; }
+.stat-card .value { font-size:1.6rem; font-weight:700; font-family:var(--font-display); margin-top:4px; font-variant-numeric:tabular-nums; }
+.stat-card .sub { font-size:.78rem; color:var(--text-muted); margin-top:2px; }
+
+.card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+.card-header { padding:16px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+.card-header h3 { font-size:1rem; }
+table { width:100%; border-collapse:collapse; font-size:.88rem; }
+thead th {
+  text-align:left; padding:10px 16px; font-size:.75rem; text-transform:uppercase;
+  letter-spacing:.5px; color:var(--text-muted); font-weight:600; background:var(--surface-alt); border-bottom:1px solid var(--border);
+}
+tbody td { padding:12px 16px; border-bottom:1px solid var(--border); vertical-align:middle; }
+tbody tr:last-child td { border-bottom:none; }
+tbody tr:hover { background:var(--surface-alt); }
+.chip { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.75rem; font-weight:600; }
+.chip-paid { background:var(--success-light); color:var(--success); }
+.chip-pending { background:var(--warning-light); color:var(--warning); }
+.chip-overdue { background:var(--danger-light); color:var(--danger); }
+.amount-in { color:var(--success); font-weight:600; }
+.amount-out { color:var(--danger); font-weight:600; }
+
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,.45);
+  z-index:100; align-items:center; justify-content:center; padding:16px;
+}
+.modal-overlay.active { display:flex; }
+.modal { background:var(--surface); border-radius:14px; width:100%; max-width:460px; box-shadow:var(--shadow-md); }
+.modal-header { padding:20px 24px 0; display:flex; justify-content:space-between; align-items:center; }
+.modal-header h3 { font-size:1.1rem; }
+.modal-close { background:none; border:none; font-size:1.3rem; color:var(--text-muted); padding:4px; }
+.modal-body { padding:16px 24px 24px; }
+.modal-body .form-group { margin-bottom:14px; }
+.modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:8px; }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+
+.chart-area { height:200px; display:flex; align-items:flex-end; gap:6px; padding:20px 20px 36px; }
+.chart-bar { flex:1; border-radius:4px 4px 0 0; min-width:20px; position:relative; transition:height .3s; }
+.chart-bar.income-bar { background:var(--success); opacity:.7; }
+.chart-bar.expense-bar { background:var(--danger); opacity:.7; }
+.chart-bar:hover { opacity:1; }
+.chart-bar .bar-label { position:absolute; bottom:-22px; left:50%; transform:translateX(-50%); font-size:.65rem; color:var(--text-muted); white-space:nowrap; }
+.chart-bar .bar-value { position:absolute; top:-20px; left:50%; transform:translateX(-50%); font-size:.68rem; font-weight:600; white-space:nowrap; }
+.chart-legend { display:flex; gap:16px; justify-content:center; padding:12px 0 8px; font-size:.78rem; color:var(--text-muted); }
+.chart-legend span::before { content:''; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+.chart-legend .leg-income::before { background:var(--success); }
+.chart-legend .leg-expense::before { background:var(--danger); }
+
+.filter-row { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; align-items:center; }
+.filter-row select,.filter-row input {
+  padding:7px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:.85rem; background:var(--surface); color:var(--text);
+}
+
+.payment-list { max-height:350px; overflow-y:auto; }
+.payment-row {
+  display:flex; align-items:center; justify-content:space-between; padding:10px 16px;
+  border-bottom:1px solid var(--border); font-size:.88rem;
+}
+.payment-row:last-child { border-bottom:none; }
+
+.toast {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  background:var(--accent); color:#fff; padding:10px 24px; border-radius:10px;
+  font-size:.88rem; font-weight:500; box-shadow:var(--shadow-md);
+  opacity:0; transition:opacity .3s; pointer-events:none; z-index:200;
+}
+.toast.show { opacity:1; }
+
+@media (max-width:768px) {
+  .sidebar { display:none; }
+  .mobile-nav {
+    display:flex !important; gap:0; background:var(--surface);
+    border-top:1px solid var(--border); overflow-x:auto; flex-shrink:0;
+  }
+  .mobile-nav button {
+    flex:1; min-width:70px; padding:8px 4px; background:none; border:none;
+    color:var(--text-muted); font-size:.65rem; text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+  }
+  .mobile-nav button .icon { font-size:1.2rem; }
+  .mobile-nav button.active { color:var(--primary); }
+  .main { order:-1; }
+  .content { padding:16px; }
+  .topbar { padding:12px 16px; }
+  .grid-2 { grid-template-columns:1fr; }
+  .stats { grid-template-columns:repeat(2,1fr); }
+}
+@media (min-width:769px) { .mobile-nav { display:none; } }
+.section { display:none; }
+.section.active { display:block; }
+</style>
+</head>
+<body>
+
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">$</div>
+    <h1>MiCuota</h1>
+    <p>Gestión de cuotas y finanzas de tu curso</p>
+    <div class="login-error" id="loginError"></div>
+    <form onsubmit="doLogin(event)">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="correo@ejemplo.com" required>
+      </div>
+      <div class="form-group">
+        <label>Contraseña</label>
+        <input type="password" id="loginPass" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Iniciar sesión</button>
+    </form>
+    <div class="demo-hint">
+      Demo: <span onclick="quickLogin('admin@curso4a.cl','admin123')">Admin</span> · <span onclick="quickLogin('c.rodriguez@mail.com','parent123')">Apoderado</span>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-sm">$</div>
+      <div><h2>MiCuota</h2><small>4° Básico A — 2026</small></div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer">
+      <div class="user-info"><strong id="sidebarUser"></strong><span id="sidebarRole"></span></div>
+      <button onclick="doLogout()">Salir</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <span class="badge" id="roleBadge"></span>
+    </header>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <div class="section active" id="sec-dashboard">
+        <div class="stats">
+          <div class="stat-card income"><div class="label">Total ingresos</div><div class="value" id="statIncome">—</div><div class="sub" id="statIncomeSub"></div></div>
+          <div class="stat-card expense"><div class="label">Total egresos</div><div class="value" id="statExpense">—</div><div class="sub" id="statExpenseSub"></div></div>
+          <div class="stat-card"><div class="label">Saldo disponible</div><div class="value" id="statBalance">—</div><div class="sub">Actualizado ahora</div></div>
+          <div class="stat-card pending"><div class="label">Familias con deuda</div><div class="value" id="statPending">—</div><div class="sub" id="statPendingSub"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h3>Ingresos vs Egresos (últimos 6 meses)</h3></div>
+            <div class="card-body">
+              <div class="chart-area" id="dashChart"></div>
+              <div class="chart-legend"><span class="leg-income">Ingresos</span><span class="leg-expense">Egresos</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Últimos movimientos</h3></div>
+            <div class="card-body"><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th></tr></thead><tbody id="recentMov"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOVEMENTS -->
+      <div class="section" id="sec-movements">
+        <div class="filter-row">
+          <select id="movTypeFilter" onchange="loadMovements()"><option value="all">Todos</option><option value="income">Ingresos</option><option value="expense">Egresos</option></select>
+          <button class="btn btn-primary btn-sm admin-only" onclick="openModal('movement')">+ Nuevo movimiento</button>
+        </div>
+        <div class="card"><div class="card-body"><table>
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Detalle</th><th style="text-align:right">Monto</th><th class="admin-only" style="width:60px"></th></tr></thead>
+          <tbody id="movTable"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- FAMILIES -->
+      <div class="section" id="sec-families">
+        <div class="filter-row">
+          <select id="famStatusFilter" onchange="loadFamilies()"><option value="all">Todos</option><option value="paid">Al día</option><option value="pending">Pendiente</option><option value="overdue">Atrasado</option></select>
+          <button class="btn btn-primary btn-sm admin-only" onclick="openModal('family')">+ Nueva familia</button>
+        </div>
+        <div class="card"><div class="card-body"><table>
+          <thead><tr><th>Alumno</th><th>Apoderado</th><th>Contacto</th><th>Estado</th><th style="text-align:right">Deuda</th></tr></thead>
+          <tbody id="famTable"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- FEES -->
+      <div class="section" id="sec-fees">
+        <div class="filter-row">
+          <button class="btn btn-primary btn-sm admin-only" onclick="openModal('fee')">+ Nueva cuota</button>
+        </div>
+        <div class="card"><div class="card-body"><table>
+          <thead><tr><th>Cuota</th><th>Monto</th><th>Vencimiento</th><th>Pagadas</th><th>Pendientes</th><th style="text-align:right">Recaudado</th><th class="admin-only" style="width:80px"></th></tr></thead>
+          <tbody id="feeTable"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="section" id="sec-reports">
+        <div class="stats" style="margin-bottom:20px">
+          <div class="stat-card income"><div class="label">Recaudación total</div><div class="value" id="repIncome">—</div></div>
+          <div class="stat-card expense"><div class="label">Gastos totales</div><div class="value" id="repExpense">—</div></div>
+          <div class="stat-card"><div class="label">% Familias al día</div><div class="value" id="repPct">—</div><div class="sub" id="repPctSub"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><h3>Desglose de egresos</h3></div><div class="card-body"><table>
+            <thead><tr><th>Categoría</th><th style="text-align:right">Total</th><th style="text-align:right">%</th></tr></thead>
+            <tbody id="expBreakdown"></tbody>
+          </table></div></div>
+          <div class="card"><div class="card-header"><h3>Resumen de cuotas</h3></div><div class="card-body"><table>
+            <thead><tr><th>Cuota</th><th style="text-align:right">Recaudado</th><th style="text-align:right">Faltante</th></tr></thead>
+            <tbody id="feeSummary"></tbody>
+          </table></div></div>
+        </div>
+      </div>
+
+      <!-- MY FAMILY (parent only) -->
+      <div class="section" id="sec-myfamily">
+        <div id="myFamilyContent"></div>
+      </div>
+    </div>
+
+    <nav class="mobile-nav" id="mobileNav"></nav>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-movement">
+  <div class="modal">
+    <div class="modal-header"><h3>Registrar movimiento</h3><button class="modal-close" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Tipo</label><select id="movFormType"><option value="income">Ingreso</option><option value="expense">Egreso</option></select></div>
+      <div class="form-group"><label>Concepto</label><input type="text" id="movFormConcept" placeholder="Ej: Cuota mensual marzo"></div>
+      <div class="form-group"><label>Detalle</label><input type="text" id="movFormDetail" placeholder="Ej: Familia González"></div>
+      <div class="form-group"><label>Categoría</label><input type="text" id="movFormCategory" placeholder="Ej: Cuotas, Materiales, Transporte"></div>
+      <div class="form-group"><label>Monto ($)</label><input type="number" id="movFormAmount" placeholder="15000" min="1"></div>
+      <div class="form-group"><label>Fecha</label><input type="date" id="movFormDate"></div>
+      <div class="modal-actions"><button class="btn btn-outline" onclick="closeModals()">Cancelar</button><button class="btn btn-primary" onclick="submitMovement()">Registrar</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-family">
+  <div class="modal">
+    <div class="modal-header"><h3>Agregar familia</h3><button class="modal-close" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Nombre alumno</label><input type="text" id="famFormStudent" placeholder="Nombre completo"></div>
+      <div class="form-group"><label>Nombre apoderado</label><input type="text" id="famFormParent" placeholder="Nombre completo"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="famFormEmail" placeholder="correo@ejemplo.com"></div>
+      <div class="form-group"><label>Teléfono</label><input type="text" id="famFormPhone" placeholder="+56 9 1234 5678"></div>
+      <div class="modal-actions"><button class="btn btn-outline" onclick="closeModals()">Cancelar</button><button class="btn btn-primary" onclick="submitFamily()">Agregar</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-fee">
+  <div class="modal">
+    <div class="modal-header"><h3>Crear cuota</h3><button class="modal-close" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Nombre de la cuota</label><input type="text" id="feeFormName" placeholder="Ej: Cuota Julio 2026"></div>
+      <div class="form-group"><label>Monto por familia ($)</label><input type="number" id="feeFormAmount" placeholder="15000" min="1"></div>
+      <div class="form-group"><label>Fecha de vencimiento</label><input type="date" id="feeFormDue"></div>
+      <div class="modal-actions"><button class="btn btn-outline" onclick="closeModals()">Cancelar</button><button class="btn btn-primary" onclick="submitFee()">Crear cuota</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-payments">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h3 id="paymentsTitle">Pagos</h3><button class="modal-close" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body"><div class="payment-list" id="paymentsList"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let token = localStorage.getItem('token');
+let user = JSON.parse(localStorage.getItem('user') || 'null');
+
+const MONTHS_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+function fmt(n) { return '$' + Math.abs(n).toLocaleString('es-CL'); }
+function fmtDate(d) { if (!d) return '—'; const p = d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function monthLabel(ym) { const [y,m] = ym.split('-'); return MONTHS_ES[parseInt(m)-1] + ' ' + y.slice(2); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch('/api' + path, { ...opts, headers });
+  if (res.status === 401) { doLogout(); return null; }
+  const data = await res.json();
+  if (!res.ok) { toast(data.error || 'Error'); return null; }
+  return data;
+}
+
+// --- Auth ---
+function quickLogin(email, pass) {
+  document.getElementById('loginEmail').value = email;
+  document.getElementById('loginPass').value = pass;
+  doLogin();
+}
+
+async function doLogin(e) {
+  if (e) e.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPass').value;
+  if (!email || !password) return;
+
+  document.getElementById('loginBtn').disabled = true;
+  const data = await api('/login', { method:'POST', body: JSON.stringify({ email, password }) });
+  document.getElementById('loginBtn').disabled = false;
+
+  if (!data) {
+    const err = document.getElementById('loginError');
+    err.textContent = 'Credenciales incorrectas';
+    err.style.display = 'block';
+    return;
+  }
+
+  token = data.token;
+  user = data.user;
+  localStorage.setItem('token', token);
+  localStorage.setItem('user', JSON.stringify(user));
+  enterApp();
+}
+
+function doLogout() {
+  token = null;
+  user = null;
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('loginScreen').style.display = '';
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+function enterApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+
+  const isAdmin = user.role === 'admin';
+  document.getElementById('sidebarUser').textContent = user.name;
+  document.getElementById('sidebarRole').textContent = isAdmin ? 'Administrador' : 'Solo lectura';
+  document.getElementById('roleBadge').textContent = isAdmin ? 'Admin' : 'Apoderado';
+  document.getElementById('roleBadge').className = 'badge ' + (isAdmin ? 'badge-admin' : 'badge-viewer');
+
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
+
+  buildNav();
+  navigateTo('dashboard');
+}
+
+function buildNav() {
+  const isAdmin = user.role === 'admin';
+  const items = [
+    { id:'dashboard', icon:'&#9632;', label:'Dashboard' },
+    { id:'movements', icon:'&#8644;', label:'Movimientos' },
+    { id:'families', icon:'&#9775;', label:'Familias' },
+  ];
+  if (isAdmin) items.push({ id:'fees', icon:'&#9733;', label:'Cuotas' });
+  if (!isAdmin && user.family_id) items.push({ id:'myfamily', icon:'&#9733;', label:'Mi cuenta' });
+  items.push({ id:'reports', icon:'&#9776;', label:'Reportes' });
+
+  const sideHtml = items.map(i => `<button data-section="${i.id}"><span class="icon">${i.icon}</span> ${i.label}</button>`).join('');
+  const mobHtml = items.map(i => `<button data-section="${i.id}"><span class="icon">${i.icon}</span>${i.label}</button>`).join('');
+
+  document.getElementById('sidebarNav').innerHTML = sideHtml;
+  document.getElementById('mobileNav').innerHTML = mobHtml;
+
+  document.querySelectorAll('#sidebarNav button, #mobileNav button').forEach(btn => {
+    btn.addEventListener('click', () => navigateTo(btn.dataset.section));
+  });
+}
+
+function navigateTo(section) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-' + section).classList.add('active');
+  document.querySelectorAll('#sidebarNav button, #mobileNav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.section === section);
+  });
+  const titles = { dashboard:'Dashboard', movements:'Movimientos', families:'Familias', fees:'Gestión de cuotas', reports:'Reportes', myfamily:'Mi cuenta' };
+  document.getElementById('pageTitle').textContent = titles[section] || section;
+
+  if (section === 'dashboard') loadDashboard();
+  if (section === 'movements') loadMovements();
+  if (section === 'families') loadFamilies();
+  if (section === 'fees') loadFees();
+  if (section === 'reports') loadReports();
+  if (section === 'myfamily') loadMyFamily();
+}
+
+// --- Dashboard ---
+async function loadDashboard() {
+  const d = await api('/dashboard');
+  if (!d) return;
+  document.getElementById('statIncome').textContent = fmt(d.totalIncome);
+  document.getElementById('statExpense').textContent = fmt(d.totalExpense);
+  document.getElementById('statBalance').textContent = fmt(d.balance);
+  document.getElementById('statPending').textContent = d.pendingPayments;
+  document.getElementById('statPendingSub').textContent = 'de ' + d.totalFamilies + ' familias';
+
+  if (d.chart.length) {
+    const maxVal = Math.max(...d.chart.flatMap(c => [c.income, c.expense])) || 1;
+    document.getElementById('dashChart').innerHTML = d.chart.map(c => {
+      const ih = Math.round((c.income / maxVal) * 160);
+      const eh = Math.round((c.expense / maxVal) * 160);
+      return `<div class="chart-bar income-bar" style="height:${ih}px"><span class="bar-value amount-in">${fmt(c.income)}</span><span class="bar-label">${monthLabel(c.month)}</span></div>`
+           + `<div class="chart-bar expense-bar" style="height:${eh}px"><span class="bar-value amount-out">${fmt(c.expense)}</span></div>`;
+    }).join('');
+  }
+
+  document.getElementById('recentMov').innerHTML = d.recent.map(m =>
+    `<tr><td>${fmtDate(m.date)}</td><td>${m.concept}</td><td class="${m.type==='income'?'amount-in':'amount-out'}">${m.type==='income'?'+':'−'}${fmt(m.amount)}</td></tr>`
+  ).join('');
+}
+
+// --- Movements ---
+async function loadMovements() {
+  const filter = document.getElementById('movTypeFilter').value;
+  const rows = await api('/movements?type=' + filter);
+  if (!rows) return;
+  const isAdmin = user.role === 'admin';
+  document.getElementById('movTable').innerHTML = rows.map(m =>
+    `<tr>
+      <td>${fmtDate(m.date)}</td>
+      <td><span class="chip ${m.type==='income'?'chip-paid':'chip-overdue'}">${m.type==='income'?'Ingreso':'Egreso'}</span></td>
+      <td>${m.concept}</td>
+      <td style="color:var(--text-muted)">${m.detail||''}</td>
+      <td style="text-align:right" class="${m.type==='income'?'amount-in':'amount-out'}">${m.type==='income'?'+':'−'}${fmt(m.amount)}</td>
+      ${isAdmin ? `<td><button class="btn btn-outline btn-xs" onclick="deleteMovement(${m.id})">Eliminar</button></td>` : '<td></td>'}
+    </tr>`
+  ).join('') || '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">Sin movimientos</td></tr>';
+}
+
+async function submitMovement() {
+  const body = {
+    type: document.getElementById('movFormType').value,
+    concept: document.getElementById('movFormConcept').value.trim(),
+    detail: document.getElementById('movFormDetail').value.trim(),
+    category: document.getElementById('movFormCategory').value.trim(),
+    amount: parseInt(document.getElementById('movFormAmount').value) || 0,
+    date: document.getElementById('movFormDate').value
+  };
+  if (!body.concept || !body.amount || !body.date) { toast('Completa todos los campos'); return; }
+  await api('/movements', { method:'POST', body: JSON.stringify(body) });
+  closeModals();
+  ['movFormConcept','movFormDetail','movFormCategory','movFormAmount'].forEach(id => document.getElementById(id).value = '');
+  toast('Movimiento registrado');
+  loadMovements();
+}
+
+async function deleteMovement(id) {
+  if (!confirm('¿Eliminar este movimiento?')) return;
+  await api('/movements/' + id, { method:'DELETE' });
+  toast('Movimiento eliminado');
+  loadMovements();
+}
+
+// --- Families ---
+async function loadFamilies() {
+  const filter = document.getElementById('famStatusFilter').value;
+  let rows = await api('/families');
+  if (!rows) return;
+  if (filter !== 'all') rows = rows.filter(f => f.status === filter);
+  const statusLabel = { paid:'Al día', pending:'Pendiente', overdue:'Atrasado' };
+  const statusChip = { paid:'chip-paid', pending:'chip-pending', overdue:'chip-overdue' };
+  document.getElementById('famTable').innerHTML = rows.map(f =>
+    `<tr>
+      <td><strong>${f.student_name}</strong></td>
+      <td>${f.parent_name}</td>
+      <td style="color:var(--text-muted);font-size:.82rem">${f.email||''}<br>${f.phone||''}</td>
+      <td><span class="chip ${statusChip[f.status]}">${statusLabel[f.status]}</span></td>
+      <td style="text-align:right;font-weight:600">${f.debt > 0 ? fmt(f.debt) : '—'}</td>
+    </tr>`
+  ).join('');
+}
+
+async function submitFamily() {
+  const body = {
+    student_name: document.getElementById('famFormStudent').value.trim(),
+    parent_name: document.getElementById('famFormParent').value.trim(),
+    email: document.getElementById('famFormEmail').value.trim(),
+    phone: document.getElementById('famFormPhone').value.trim()
+  };
+  if (!body.student_name || !body.parent_name) { toast('Nombre del alumno y apoderado requeridos'); return; }
+  await api('/families', { method:'POST', body: JSON.stringify(body) });
+  closeModals();
+  ['famFormStudent','famFormParent','famFormEmail','famFormPhone'].forEach(id => document.getElementById(id).value = '');
+  toast('Familia agregada');
+  loadFamilies();
+}
+
+// --- Fees ---
+async function loadFees() {
+  const rows = await api('/fees');
+  if (!rows) return;
+  const isAdmin = user.role === 'admin';
+  document.getElementById('feeTable').innerHTML = rows.map(f =>
+    `<tr>
+      <td><strong>${f.name}</strong></td>
+      <td>${fmt(f.amount)}</td>
+      <td>${fmtDate(f.due_date)}</td>
+      <td><span class="chip chip-paid">${f.paid}/${f.total}</span></td>
+      <td><span class="chip chip-pending">${f.pending} pendientes</span></td>
+      <td style="text-align:right;font-weight:600" class="amount-in">${fmt(f.paid * f.amount)}</td>
+      ${isAdmin ? `<td><button class="btn btn-outline btn-xs" onclick="openPayments(${f.id},'${f.name.replace(/'/g,"\\'")}')">Detalle</button></td>` : '<td></td>'}
+    </tr>`
+  ).join('');
+}
+
+async function submitFee() {
+  const body = {
+    name: document.getElementById('feeFormName').value.trim(),
+    amount: parseInt(document.getElementById('feeFormAmount').value) || 0,
+    due_date: document.getElementById('feeFormDue').value
+  };
+  if (!body.name || !body.amount || !body.due_date) { toast('Completa todos los campos'); return; }
+  await api('/fees', { method:'POST', body: JSON.stringify(body) });
+  closeModals();
+  ['feeFormName','feeFormAmount','feeFormDue'].forEach(id => document.getElementById(id).value = '');
+  toast('Cuota creada');
+  loadFees();
+}
+
+async function openPayments(feeId, feeName) {
+  document.getElementById('paymentsTitle').textContent = feeName;
+  const rows = await api('/fees/' + feeId + '/payments');
+  if (!rows) return;
+  document.getElementById('paymentsList').innerHTML = rows.map(r => {
+    const isPaid = r.status === 'paid';
+    return `<div class="payment-row">
+      <div><strong>${r.student_name}</strong><br><span style="color:var(--text-muted);font-size:.8rem">${r.parent_name}</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="chip ${isPaid?'chip-paid':'chip-pending'}">${isPaid?'Pagado':'Pendiente'}</span>
+        <button class="btn btn-xs ${isPaid?'btn-outline':'btn-primary'}" onclick="togglePay(${feeId},${r.family_id},${isPaid},'${feeName.replace(/'/g,"\\'")}')">
+          ${isPaid?'Desmarcar':'Marcar pago'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('modal-payments').classList.add('active');
+}
+
+async function togglePay(feeId, familyId, isPaid, feeName) {
+  const endpoint = isPaid ? `/fees/${feeId}/unpay/${familyId}` : `/fees/${feeId}/pay/${familyId}`;
+  await api(endpoint, { method:'PUT' });
+  openPayments(feeId, feeName);
+}
+
+// --- Reports ---
+async function loadReports() {
+  const d = await api('/reports');
+  if (!d) return;
+  document.getElementById('repIncome').textContent = fmt(d.totalIncome);
+  document.getElementById('repExpense').textContent = fmt(d.totalExpense);
+  document.getElementById('repPct').textContent = d.pctCollection + '%';
+  document.getElementById('repPctSub').textContent = d.paidFamilies + ' de ' + d.totalFamilies + ' familias al día';
+
+  document.getElementById('expBreakdown').innerHTML = d.categories.map(c =>
+    `<tr><td>${c.name}</td><td style="text-align:right;font-weight:600">${fmt(c.total)}</td><td style="text-align:right;color:var(--text-muted)">${c.pct}%</td></tr>`
+  ).join('');
+
+  document.getElementById('feeSummary').innerHTML = d.feeSummary.map(f =>
+    `<tr><td>${f.name}</td><td style="text-align:right" class="amount-in">${fmt(f.collected)}</td><td style="text-align:right" class="amount-out">${f.missing > 0 ? fmt(f.missing) : '—'}</td></tr>`
+  ).join('');
+}
+
+// --- My Family (parent view) ---
+async function loadMyFamily() {
+  const d = await api('/my-family');
+  if (!d || !d.family) {
+    document.getElementById('myFamilyContent').innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">No hay familia asociada a tu cuenta.</div>';
+    return;
+  }
+  const statusLabel = { paid:'Pagado', pending:'Pendiente', overdue:'Atrasado' };
+  const statusChip = { paid:'chip-paid', pending:'chip-pending', overdue:'chip-overdue' };
+  document.getElementById('myFamilyContent').innerHTML = `
+    <div class="stats">
+      <div class="stat-card"><div class="label">Alumno</div><div class="value" style="font-size:1.2rem">${d.family.student_name}</div></div>
+      <div class="stat-card"><div class="label">Apoderado</div><div class="value" style="font-size:1.2rem">${d.family.parent_name}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Estado de cuotas</h3></div>
+      <div class="card-body"><table>
+        <thead><tr><th>Cuota</th><th>Monto</th><th>Vencimiento</th><th>Estado</th></tr></thead>
+        <tbody>${d.payments.map(p => `
+          <tr>
+            <td>${p.fee_name}</td>
+            <td>${fmt(p.amount)}</td>
+            <td>${fmtDate(p.due_date)}</td>
+            <td><span class="chip ${statusChip[p.status]}">${statusLabel[p.status]}</span></td>
+          </tr>
+        `).join('')}</tbody>
+      </table></div>
+    </div>
+  `;
+}
+
+// --- Modals ---
+function openModal(type) {
+  closeModals();
+  document.getElementById('modal-' + type).classList.add('active');
+  if (type === 'movement') document.getElementById('movFormDate').value = new Date().toISOString().split('T')[0];
+}
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); }
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeModals(); }));
+
+// --- Init ---
+if (token && user) {
+  enterApp();
+} else {
+  document.getElementById('loginScreen').style.display = '';
+}
+</script>
+</body>
+</html>
