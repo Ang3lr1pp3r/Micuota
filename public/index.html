@@ -240,6 +240,7 @@ tbody tr:hover { background:var(--surface-alt); }
 .section { display:none; }
 .section.active { display:block; }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 
@@ -346,6 +347,9 @@ tbody tr:hover { background:var(--surface-alt); }
 
       <!-- REPORTS -->
       <div class="section" id="sec-reports">
+        <div class="filter-row" style="margin-bottom:12px">
+          <button class="btn btn-primary btn-sm" onclick="downloadExcel()">&#8615; Descargar Excel</button>
+        </div>
         <div class="stats" style="margin-bottom:20px">
           <div class="stat-card income"><div class="label">Recaudación total</div><div class="value" id="repIncome">—</div></div>
           <div class="stat-card expense"><div class="label">Gastos totales</div><div class="value" id="repExpense">—</div></div>
@@ -780,6 +784,55 @@ async function loadMyFamily() {
       </table></div>
     </div>
   `;
+}
+
+// --- Excel export ---
+async function downloadExcel() {
+  const [report, movs, fams, fees] = await Promise.all([
+    api('/reports'), api('/movements'), api('/families'), api('/fees')
+  ]);
+  if (!report) return;
+
+  const wb = XLSX.utils.book_new();
+
+  const resumen = [
+    ['MiCuota - Reporte General', '', new Date().toLocaleDateString('es-CL')],
+    [],
+    ['Recaudación total', report.totalIncome],
+    ['Gastos totales', report.totalExpense],
+    ['Balance', report.totalIncome - report.totalExpense],
+    ['Familias al día', report.paidFamilies + ' de ' + report.totalFamilies + ' (' + report.pctCollection + '%)'],
+    [],
+    ['Desglose de Egresos'],
+    ['Categoría', 'Total', '%'],
+    ...report.categories.map(c => [c.name, c.total, c.pct + '%']),
+    [],
+    ['Resumen de Cuotas'],
+    ['Cuota', 'Recaudado', 'Faltante'],
+    ...report.feeSummary.map(f => [f.name, Number(f.collected), Number(f.missing)])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumen), 'Resumen');
+
+  if (movs && movs.length) {
+    const movData = [['Fecha', 'Tipo', 'Concepto', 'Detalle', 'Categoría', 'Monto']];
+    movs.forEach(m => movData.push([m.date, m.type === 'income' ? 'Ingreso' : 'Egreso', m.concept, m.detail || '', m.category || '', m.amount]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(movData), 'Movimientos');
+  }
+
+  if (fams && fams.length) {
+    const famData = [['Alumno', 'Apoderado', 'Email', 'Teléfono', 'Estado', 'Deuda']];
+    fams.forEach(f => famData.push([f.student_name, f.parent_name, f.email || '', f.phone || '', f.status === 'ok' ? 'Al día' : 'Con deuda', f.debt || 0]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(famData), 'Familias');
+  }
+
+  if (fees && fees.length) {
+    const feeData = [['Cuota', 'Monto', 'Vencimiento', 'Pagadas', 'Pendientes', 'Recaudado']];
+    fees.forEach(f => feeData.push([f.name, Number(f.amount), f.due_date, Number(f.paid), Number(f.pending), Number(f.paid) * Number(f.amount)]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(feeData), 'Cuotas');
+  }
+
+  XLSX.writeFile(wb, 'MiCuota_Reporte_' + new Date().toISOString().split('T')[0] + '.xlsx');
+  toast('Excel descargado');
 }
 
 // --- Users ---
