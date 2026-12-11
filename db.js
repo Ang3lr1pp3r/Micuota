@@ -1,27 +1,22 @@
-const Database = require('better-sqlite3');
-const path = require('path');
-
-const DB_PATH = path.join(__dirname, 'micuota.db');
+const { createClient } = require('@libsql/client');
 
 function getDb() {
-  const db = new Database(DB_PATH);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  return db;
+  const url = process.env.TURSO_DATABASE_URL || 'file:micuota.db';
+  const authToken = process.env.TURSO_AUTH_TOKEN || undefined;
+  return createClient({ url, authToken });
 }
 
-function initSchema(db) {
-  db.exec(`
+async function initSchema(db) {
+  await db.executeMultiple(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       email TEXT UNIQUE NOT NULL,
       password TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'parent' CHECK(role IN ('admin','parent')),
-      family_id INTEGER REFERENCES families(id),
+      role TEXT NOT NULL DEFAULT 'parent',
+      family_id INTEGER,
       created_at TEXT DEFAULT (datetime('now'))
     );
-
     CREATE TABLE IF NOT EXISTS families (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       student_name TEXT NOT NULL,
@@ -30,19 +25,17 @@ function initSchema(db) {
       phone TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     );
-
     CREATE TABLE IF NOT EXISTS movements (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       date TEXT NOT NULL,
-      type TEXT NOT NULL CHECK(type IN ('income','expense')),
+      type TEXT NOT NULL,
       concept TEXT NOT NULL,
       detail TEXT,
       amount INTEGER NOT NULL,
       category TEXT,
-      created_by INTEGER REFERENCES users(id),
+      created_by INTEGER,
       created_at TEXT DEFAULT (datetime('now'))
     );
-
     CREATE TABLE IF NOT EXISTS fees (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -50,12 +43,11 @@ function initSchema(db) {
       due_date TEXT NOT NULL,
       created_at TEXT DEFAULT (datetime('now'))
     );
-
     CREATE TABLE IF NOT EXISTS fee_payments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fee_id INTEGER NOT NULL REFERENCES fees(id) ON DELETE CASCADE,
-      family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
-      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('paid','pending','overdue')),
+      fee_id INTEGER NOT NULL,
+      family_id INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
       paid_at TEXT,
       UNIQUE(fee_id, family_id)
     );

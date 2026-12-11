@@ -1,7 +1,9 @@
 const bcrypt = require('bcryptjs');
 
-function seedDb(db) {
-  db.exec(`
+async function seedDb(db) {
+  const run = (sql, args) => db.execute({ sql, args });
+
+  await db.executeMultiple(`
     DELETE FROM fee_payments;
     DELETE FROM fees;
     DELETE FROM movements;
@@ -30,13 +32,12 @@ function seedDb(db) {
     ['Antonella Vega','Paola Vega','p.vega@mail.com','+56 9 4321 0986'],
   ];
 
-  const insertFamily = db.prepare('INSERT INTO families (student_name, parent_name, email, phone) VALUES (?,?,?,?)');
-  for (const f of families) insertFamily.run(...f);
+  for (const f of families) await run('INSERT INTO families (student_name, parent_name, email, phone) VALUES (?,?,?,?)', f);
 
-  db.prepare('INSERT INTO users (name, email, password, role) VALUES (?,?,?,?)').run('Tesorero/a', 'admin@curso4a.cl', hash, 'admin');
-  db.prepare('INSERT INTO users (name, email, password, role, family_id) VALUES (?,?,?,?,?)').run('Carolina Rodríguez', 'c.rodriguez@mail.com', parentHash, 'parent', 1);
-  db.prepare('INSERT INTO users (name, email, password, role, family_id) VALUES (?,?,?,?,?)').run('Andrea Muñoz', 'a.munoz@mail.com', parentHash, 'parent', 2);
-  db.prepare('INSERT INTO users (name, email, password, role, family_id) VALUES (?,?,?,?,?)').run('Juan Pérez', 'j.perez@mail.com', parentHash, 'parent', 4);
+  await run('INSERT INTO users (name, email, password, role) VALUES (?,?,?,?)', ['Tesorero/a', 'admin@curso4a.cl', hash, 'admin']);
+  await run('INSERT INTO users (name, email, password, role, family_id) VALUES (?,?,?,?,?)', ['Carolina Rodríguez', 'c.rodriguez@mail.com', parentHash, 'parent', 1]);
+  await run('INSERT INTO users (name, email, password, role, family_id) VALUES (?,?,?,?,?)', ['Andrea Muñoz', 'a.munoz@mail.com', parentHash, 'parent', 2]);
+  await run('INSERT INTO users (name, email, password, role, family_id) VALUES (?,?,?,?,?)', ['Juan Pérez', 'j.perez@mail.com', parentHash, 'parent', 4]);
 
   const movements = [
     ['2026-12-09','income','Cuota Diciembre','Fam. Rodríguez',15000,'Cuotas'],
@@ -61,35 +62,29 @@ function seedDb(db) {
     ['2026-10-10','expense','Insumos fiesta','Supermercado',12000,'Materiales'],
   ];
 
-  const insertMov = db.prepare('INSERT INTO movements (date, type, concept, detail, amount, category, created_by) VALUES (?,?,?,?,?,?,1)');
-  for (const m of movements) insertMov.run(...m);
+  for (const m of movements) await run('INSERT INTO movements (date, type, concept, detail, amount, category, created_by) VALUES (?,?,?,?,?,?,1)', m);
 
-  const insertFee = db.prepare('INSERT INTO fees (name, amount, due_date) VALUES (?,?,?)');
-  insertFee.run('Cuota Octubre 2026', 15000, '2026-10-15');
-  insertFee.run('Cuota Noviembre 2026', 15000, '2026-11-15');
-  insertFee.run('Cuota Diciembre 2026', 15000, '2026-12-15');
-  insertFee.run('Fondo Graduación', 25000, '2026-12-20');
+  await run('INSERT INTO fees (name, amount, due_date) VALUES (?,?,?)', ['Cuota Octubre 2026', 15000, '2026-10-15']);
+  await run('INSERT INTO fees (name, amount, due_date) VALUES (?,?,?)', ['Cuota Noviembre 2026', 15000, '2026-11-15']);
+  await run('INSERT INTO fees (name, amount, due_date) VALUES (?,?,?)', ['Cuota Diciembre 2026', 15000, '2026-12-15']);
+  await run('INSERT INTO fees (name, amount, due_date) VALUES (?,?,?)', ['Fondo Graduación', 25000, '2026-12-20']);
 
-  const insertPayment = db.prepare('INSERT INTO fee_payments (fee_id, family_id, status, paid_at) VALUES (?,?,?,?)');
   for (let fam = 1; fam <= 15; fam++) {
-    insertPayment.run(1, fam, fam <= 12 ? 'paid' : 'pending', fam <= 12 ? '2026-10-15' : null);
-    if (fam <= 10) insertPayment.run(2, fam, 'paid', '2026-11-15');
-    else if (fam <= 13) insertPayment.run(2, fam, 'pending', null);
-    else insertPayment.run(2, fam, 'overdue', null);
-    insertPayment.run(3, fam, fam <= 3 ? 'paid' : 'pending', fam <= 3 ? '2026-12-09' : null);
-    insertPayment.run(4, fam, fam <= 8 ? 'paid' : 'pending', fam <= 8 ? '2026-12-05' : null);
+    await run('INSERT INTO fee_payments (fee_id, family_id, status, paid_at) VALUES (?,?,?,?)', [1, fam, fam <= 12 ? 'paid' : 'pending', fam <= 12 ? '2026-10-15' : null]);
+    if (fam <= 10) await run('INSERT INTO fee_payments (fee_id, family_id, status, paid_at) VALUES (?,?,?,?)', [2, fam, 'paid', '2026-11-15']);
+    else if (fam <= 13) await run('INSERT INTO fee_payments (fee_id, family_id, status) VALUES (?,?,?)', [2, fam, 'pending']);
+    else await run('INSERT INTO fee_payments (fee_id, family_id, status) VALUES (?,?,?)', [2, fam, 'overdue']);
+    await run('INSERT INTO fee_payments (fee_id, family_id, status, paid_at) VALUES (?,?,?,?)', [3, fam, fam <= 3 ? 'paid' : 'pending', fam <= 3 ? '2026-12-09' : null]);
+    await run('INSERT INTO fee_payments (fee_id, family_id, status, paid_at) VALUES (?,?,?,?)', [4, fam, fam <= 8 ? 'paid' : 'pending', fam <= 8 ? '2026-12-05' : null]);
   }
 
   console.log('MiCuota: datos de ejemplo cargados.');
 }
 
-// Allow running standalone or as module
 if (require.main === module) {
   const { getDb, initSchema } = require('./db');
   const db = getDb();
-  initSchema(db);
-  seedDb(db);
-  db.close();
+  initSchema(db).then(() => seedDb(db)).then(() => console.log('Done.')).catch(console.error);
 }
 
 module.exports = { seedDb };
