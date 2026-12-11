@@ -55,6 +55,22 @@ app.post('/api/register', auth, adminOnly, async (req, res) => {
   } catch (e) { res.status(400).json({ error: 'Email ya registrado' }); }
 });
 
+app.get('/api/users', auth, adminOnly, async (req, res) => {
+  try {
+    const rows = await q('SELECT u.id, u.name, u.email, u.role, u.family_id, f.student_name as family_student FROM users u LEFT JOIN families f ON u.family_id = f.id ORDER BY u.role, u.name');
+    res.json(rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.delete('/api/users/:id', auth, adminOnly, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (id === req.user.id) return res.status(400).json({ error: 'No puedes eliminarte a ti mismo' });
+    await run('DELETE FROM users WHERE id = ?', [id]);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // --- Dashboard ---
 app.get('/api/dashboard', auth, async (req, res) => {
   try {
