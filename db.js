@@ -1,7 +1,11 @@
 const { createClient } = require('@libsql/client');
 
 function getDb() {
-  const url = process.env.TURSO_DATABASE_URL || 'file:micuota.db';
+  let url = process.env.TURSO_DATABASE_URL || 'file:micuota.db';
+  // Turso libsql:// uses WebSockets; use HTTPS for proxy-compatible environments
+  if (url.startsWith('libsql://')) {
+    url = url.replace('libsql://', 'https://');
+  }
   const authToken = process.env.TURSO_AUTH_TOKEN || undefined;
   return createClient({ url, authToken });
 }
